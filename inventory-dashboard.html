@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Coastal Hardware Supply — Inventory Control Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#0F1B24; --panel:#16232D; --panelAlt:#1C2C38; --line:#2A3D4A; --grid:#233240;
+    --ink:#E7EEF2; --inkDim:#8FA3AF;
+    --brand:#3FA6A0; --brandSoft:#255955;
+    --amber:#E0A94D; --amberSoft:#4A3A1E;
+    --red:#D9614E; --redSoft:#4A2622;
+    --green:#57B37B; --greenSoft:#1E3F2C;
+    --mono:'IBM Plex Mono','Courier New',monospace;
+    --disp:'Space Grotesk','Segoe UI',sans-serif;
+    --body:'Inter','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);}
+  #app{padding:28px 28px 60px;max-width:1500px;margin:0 auto;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+  input[type=number]::-webkit-inner-spin-button{opacity:.4;}
+  select{color-scheme:dark;}
+
+  .header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:22px;}
+  .eyebrow{color:var(--brand);font-family:var(--mono);font-size:12px;letter-spacing:2px;margin-bottom:6px;}
+  h1{font-family:var(--disp);font-size:28px;font-weight:700;margin:0;letter-spacing:-.3px;}
+  .controls{display:flex;gap:22px;align-items:center;flex-wrap:wrap;}
+  .ctrl-label{display:flex;flex-direction:column;font-size:11px;color:var(--inkDim);font-family:var(--mono);gap:4px;}
+  select, .num-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-family:var(--body);font-size:13px;}
+  input[type=range]{accent-color:var(--brand);width:110px;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px;}
+  .kpi-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+  .kpi-label{display:flex;align-items:center;gap:8px;color:var(--inkDim);font-size:11.5px;font-family:var(--mono);letter-spacing:.5px;margin-bottom:8px;}
+  .kpi-value{font-family:var(--disp);font-size:22px;font-weight:700;}
+
+  .two-col{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:20px;}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  .panel-title{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-family:var(--disp);font-weight:700;font-size:15px;}
+  #alertsList{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
+  .alert-row{display:flex;justify-content:space-between;align-items:center;cursor:pointer;background:var(--panelAlt);border-radius:8px;padding:8px 12px;font-size:13.5px;}
+  .alert-meta{font-family:var(--mono);font-size:12px;color:var(--inkDim);}
+  .abc-row{margin-bottom:12px;}
+  .abc-head{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;font-family:var(--mono);}
+  .abc-bar-bg{height:7px;background:var(--panelAlt);border-radius:4px;overflow:hidden;}
+  .abc-bar-fill{height:100%;}
+
+  .filters-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+  .search-wrap{position:relative;}
+  .search-wrap input{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px 7px 28px;color:var(--ink);font-size:13px;width:180px;}
+  .search-icon{position:absolute;left:9px;top:9px;color:var(--inkDim);font-size:12px;}
+  .checkbox-label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inkDim);cursor:pointer;}
+  #addItemBtn{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--brandSoft);color:var(--brand);border:none;border-radius:6px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;}
+
+  .table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto;margin-bottom:22px;}
+  table{border-collapse:collapse;width:100%;min-width:1450px;}
+  thead tr{font-family:var(--mono);font-size:10.5px;color:var(--inkDim);letter-spacing:.4px;text-align:left;}
+  th{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:9px 10px;border-bottom:1px solid var(--grid);font-size:12.5px;}
+  tbody tr{cursor:pointer;}
+  tbody tr.selected{background:var(--panelAlt);}
+  .item-name-input{background:transparent;border:none;color:var(--ink);font-weight:600;font-size:13px;width:100%;outline:none;}
+  .item-cat-input{background:transparent;border:none;color:var(--inkDim);font-size:11px;width:100%;outline:none;}
+  .cell-input{width:60px;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:12.5px;padding:2px;outline:none;}
+  .cell-input:focus{border-bottom-color:var(--brand);}
+  .cell-prefix{color:var(--inkDim);font-family:var(--mono);font-size:12px;margin-right:2px;}
+  .mono{font-family:var(--mono);}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+  .pill{font-family:var(--mono);font-size:11px;letter-spacing:.4px;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;}
+  .del-icon{cursor:pointer;color:var(--inkDim);font-size:15px;}
+
+  .chart-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;}
+  .chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:10px;}
+  .chart-sub{font-family:var(--mono);font-size:12px;color:var(--inkDim);margin-bottom:8px;}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--ink);margin-bottom:6px;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .swatch{width:14px;height:3px;display:inline-block;border-radius:2px;}
+
+  .footnote{margin-top:18px;color:var(--inkDim);font-size:11.5px;font-family:var(--mono);line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <div>
+      <div class="eyebrow">COASTAL HARDWARE SUPPLY</div>
+      <h1>Inventory Control Dashboard</h1>
+    </div>
+    <div class="controls">
+      <label class="ctrl-label">REORDER POLICY
+        <select id="policySelect">
+          <option value="continuous">Continuous review (Q)</option>
+          <option value="periodic">Periodic review (P)</option>
+        </select>
+      </label>
+      <label class="ctrl-label">SERVICE LEVEL
+        <span style="display:flex;align-items:center;gap:8px;">
+          <input type="range" id="serviceLevelRange" min="50" max="99.9" step="0.1" value="95" />
+          <span id="serviceLevelValue" class="mono" style="font-size:13px;width:44px;display:inline-block;">95.0%</span>
+        </span>
+      </label>
+      <label class="ctrl-label" id="reviewPeriodWrap" style="display:none;">REVIEW PERIOD (days)
+        <input type="number" id="reviewPeriodInput" class="num-box" style="width:90px;" value="30" />
+      </label>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">⚠ Reorder Alerts <span id="alertCount" class="mono" style="color:var(--inkDim);font-weight:400;font-size:12px;"></span></div>
+      <div id="alertsList"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">ABC Classification</div>
+      <div id="abcPanel"></div>
+    </div>
+  </div>
+
+  <div class="filters-row">
+    <span class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" placeholder="Search item…" />
+    </span>
+    <select id="categorySelect"></select>
+    <label class="checkbox-label"><input type="checkbox" id="onlyAlertsCheck" /> Show only reorder alerts</label>
+    <button id="addItemBtn">+ Add item</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th><th>Item / Category</th><th>ABC</th><th>Ann. Demand</th><th>Order Cost</th>
+          <th>Carry Cost/u</th><th>Unit Cost</th><th>Lead Time (d)</th><th>Dmd Var %</th>
+          <th>On Hand</th><th>Order Qty</th><th>EOQ</th><th id="ropHeader">ROP</th>
+          <th>Safety Stock</th><th>TC @ EOQ</th><th>TC @ Current</th><th>Savings/yr</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="chart-panel">
+    <div class="chart-head">
+      <div class="panel-title" style="margin-bottom:0;">Inventory Cost vs. Order Quantity</div>
+      <select id="itemSelect"></select>
+    </div>
+    <div id="chartSub" class="chart-sub"></div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--amber);"></span>Ordering cost</span>
+      <span><span class="swatch" style="background:var(--inkDim);"></span>Carrying cost</span>
+      <span><span class="swatch" style="background:var(--brand);"></span>Total cost</span>
+      <span><span class="swatch" style="background:var(--green);"></span>EOQ</span>
+      <span><span class="swatch" style="background:var(--red);"></span>Current Q</span>
+    </div>
+    <div id="chartContainer"></div>
+  </div>
+
+  <div class="footnote" id="footnote"></div>
+</div>
+
+<script>
+/* ---------------------------------------------------------------
+   State
+------------------------------------------------------------------*/
+let _uidCounter = 0;
+const uid = () => 'it' + (_uidCounter++);
+
+let items = [
+  { name:"3in Deck Screws (box)",   category:"Fasteners",   annualDemand:12000, orderingCost:60, carryingCost:1.8, unitCost:8,  currentStock:900,  leadTime:7,  demandVar:20, orderQty:1500 },
+  { name:"Galvanized Hinges 4in",   category:"Hardware",    annualDemand:4800,  orderingCost:55, carryingCost:1.4, unitCost:6,  currentStock:250,  leadTime:10, demandVar:25, orderQty:600 },
+  { name:"Exterior Latex Paint 1gal", category:"Coatings",  annualDemand:3600,  orderingCost:70, carryingCost:5.5, unitCost:22, currentStock:180,  leadTime:14, demandVar:18, orderQty:400 },
+  { name:"PVC Pipe 10ft",           category:"Plumbing",    annualDemand:9000,  orderingCost:50, carryingCost:1.1, unitCost:5,  currentStock:700,  leadTime:5,  demandVar:15, orderQty:1000 },
+  { name:"Cordless Drill 18V",      category:"Power Tools", annualDemand:1200,  orderingCost:90, carryingCost:15,  unitCost:65, currentStock:60,   leadTime:21, demandVar:30, orderQty:150 },
+  { name:"Safety Gloves (pair)",    category:"Safety",      annualDemand:15000, orderingCost:45, carryingCost:0.7, unitCost:3,  currentStock:1200, leadTime:7,  demandVar:20, orderQty:2000 },
+  { name:"LED Work Light",          category:"Electrical",  annualDemand:2400,  orderingCost:65, carryingCost:6.5, unitCost:28, currentStock:90,   leadTime:14, demandVar:28, orderQty:300 },
+  { name:"Wood Glue 16oz",          category:"Adhesives",   annualDemand:6000,  orderingCost:40, carryingCost:0.9, unitCost:4,  currentStock:500,  leadTime:7,  demandVar:15, orderQty:800 },
+  { name:"Tarp 10x12",              category:"Outdoor",     annualDemand:1800,  orderingCost:55, carryingCost:3.5, unitCost:15, currentStock:70,   leadTime:10, demandVar:25, orderQty:250 },
+  { name:"Extension Cord 25ft",     category:"Electrical",  annualDemand:3000,  orderingCost:50, carryingCost:2.8, unitCost:12, currentStock:110,  leadTime:10, demandVar:22, orderQty:350 },
+].map(d => ({ id: uid(), ...d }));
+
+const state = {
+  policy: 'continuous',
+  serviceLevel: 95,
+  reviewPeriod: 30,
+  category: 'All',
+  search: '',
+  onlyAlerts: false,
+  selectedId: items[0].id,
+};
+
+/* ---------------------------------------------------------------
+   Inverse standard-normal CDF (Acklam's rational approximation)
+------------------------------------------------------------------*/
+function invNorm(p){
+  if(p<=0) return -6; if(p>=1) return 6;
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const plow=0.02425, phigh=1-plow; let q,r;
+  if(p<plow){ q=Math.sqrt(-2*Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  } else if(p<=phigh){ q=p-0.5; r=q*q;
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  } else { q=Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+}
+
+const fmt = (n,d=0) => Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const money = (n) => '$' + fmt(n,0);
+
+/* ---------------------------------------------------------------
+   Core calculation — recomputed from `items` + global settings
+------------------------------------------------------------------*/
+function computeCalc(){
+  const Z = invNorm(state.serviceLevel/100);
+  const rows = items.map(it=>{
+    const D = Math.max(it.annualDemand, 0.0001);
+    const S = Math.max(it.orderingCost, 0);
+    const H = Math.max(it.carryingCost, 0.0001);
+    const dailyDemand = D/365;
+    const sigmaDaily = dailyDemand * (it.demandVar/100);
+    const protectionDays = state.policy==='continuous' ? it.leadTime : it.leadTime + state.reviewPeriod;
+
+    const EOQ = Math.sqrt((2*D*S)/H);
+    const safetyStock = Z * sigmaDaily * Math.sqrt(protectionDays);
+    const avgDemandProtection = dailyDemand * protectionDays;
+    const triggerLevel = avgDemandProtection + safetyStock;
+
+    const cycleCost = (Q) => (D/Q)*S + (Q/2)*H;
+    const tcEOQ = cycleCost(EOQ) + safetyStock*H;
+    const tcCurrent = cycleCost(Math.max(it.orderQty,1)) + safetyStock*H;
+    const annualValue = D * it.unitCost;
+
+    let status = 'green';
+    if(it.currentStock <= safetyStock) status='red';
+    else if(it.currentStock <= triggerLevel) status='yellow';
+    const dueForReorder = it.currentStock <= triggerLevel;
+
+    return {...it, EOQ, safetyStock, triggerLevel, tcEOQ, tcCurrent, savings: tcCurrent-tcEOQ, annualValue, status, dueForReorder};
+  });
+
+  const totalValue = rows.reduce((a,r)=>a+r.annualValue,0) || 1;
+  const sorted = [...rows].sort((a,b)=>b.annualValue-a.annualValue);
+  let cum=0; const classById={}, pctById={};
+  sorted.forEach(r=>{ cum+=r.annualValue; const cumPct=(cum/totalValue)*100;
+    pctById[r.id]=(r.annualValue/totalValue)*100;
+    classById[r.id]= cumPct<=80 ? 'A' : cumPct<=95 ? 'B' : 'C';
+  });
+
+  return rows.map(r=>({...r, abc:classById[r.id], valuePct:pctById[r.id]}));
+}
+
+/* ---------------------------------------------------------------
+   Rendering
+------------------------------------------------------------------*/
+function getFiltered(calc){
+  return calc.filter(r=>{
+    if(state.category!=='All' && r.category!==state.category) return false;
+    if(state.search && !r.name.toLowerCase().includes(state.search.toLowerCase())) return false;
+    if(state.onlyAlerts && !r.dueForReorder) return false;
+    return true;
+  });
+}
+
+function toneColor(tone){
+  return {brand:'var(--brand)', red:'var(--red)', amber:'var(--amber)', green:'var(--green)'}[tone];
+}
+function toneBg(tone){
+  return {brand:'var(--brandSoft)', red:'var(--redSoft)', amber:'var(--amberSoft)', green:'var(--greenSoft)'}[tone];
+}
+function statusDotColor(status){
+  return status==='red' ? 'var(--red)' : status==='yellow' ? 'var(--amber)' : 'var(--green)';
+}
+
+function renderKPI(calc){
+  const totalInvValue = calc.reduce((a,r)=>a+r.currentStock*r.unitCost,0);
+  const totalSavings = calc.reduce((a,r)=>a+Math.max(r.savings,0),0);
+  const redCount = calc.filter(r=>r.status==='red').length;
+  const alerts = calc.filter(r=>r.dueForReorder);
+
+  const cards = [
+    {label:'SKUs Tracked', value:fmt(calc.length), tone:'brand'},
+    {label:'On-Hand Value', value:money(totalInvValue), tone:'brand'},
+    {label:'Due for Reorder', value:fmt(alerts.length), tone: redCount? 'red':'amber'},
+    {label:'Critical (≤ safety stock)', value:fmt(redCount), tone:'red'},
+    {label:'EOQ Savings Potential /yr', value:money(totalSavings), tone:'green'},
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c=>`
+    <div class="kpi-card">
+      <div class="kpi-label">${c.label.toUpperCase()}</div>
+      <div class="kpi-value" style="color:${toneColor(c.tone)}">${c.value}</div>
+    </div>`).join('');
+}
+
+function renderAlerts(calc){
+  const alerts = calc.filter(r=>r.dueForReorder)
+    .sort((a,b)=>(a.currentStock/(a.triggerLevel||1)) - (b.currentStock/(b.triggerLevel||1)));
+  document.getElementById('alertCount').textContent = `(${alerts.length})`;
+  const list = document.getElementById('alertsList');
+  if(alerts.length===0){
+    list.innerHTML = `<div style="color:var(--inkDim);font-size:13px;">No items currently below trigger level.</div>`;
+    return;
+  }
+  list.innerHTML = alerts.map(r=>`
+    <div class="alert-row" data-select="${r.id}" style="border-left:3px solid ${r.status==='red'?'var(--red)':'var(--amber)'};">
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span class="dot" style="background:${statusDotColor(r.status)};box-shadow:0 0 4px ${statusDotColor(r.status)}88;"></span>${r.name}
+      </span>
+      <span class="alert-meta">on hand ${fmt(r.currentStock)} / trigger ${fmt(r.triggerLevel)}</span>
+    </div>`).join('');
+}
+
+function renderABC(calc){
+  const totalValue = calc.reduce((a,r)=>a+r.annualValue,0) || 1;
+  const groups = {A:{count:0,value:0}, B:{count:0,value:0}, C:{count:0,value:0}};
+  calc.forEach(r=>{ groups[r.abc].count++; groups[r.abc].value += r.annualValue; });
+  const toneFor = {A:'brand', B:'amber', C:'brand'};
+  document.getElementById('abcPanel').innerHTML = ['A','B','C'].map(k=>{
+    const tone = k==='A' ? 'var(--brand)' : k==='B' ? 'var(--amber)' : 'var(--inkDim)';
+    const pct = (groups[k].value/totalValue)*100;
+    return `<div class="abc-row">
+      <div class="abc-head"><span style="color:${tone};font-weight:600;">Class ${k} · ${groups[k].count} SKUs</span><span style="color:var(--inkDim);">${fmt(pct,1)}% of value</span></div>
+      <div class="abc-bar-bg"><div class="abc-bar-fill" style="width:${pct}%;background:${tone};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function categoryOptions(){
+  return ['All', ...Array.from(new Set(items.map(i=>i.category)))];
+}
+function renderCategorySelect(){
+  const sel = document.getElementById('categorySelect');
+  const opts = categoryOptions();
+  sel.innerHTML = opts.map(c=>`<option value="${c}" ${c===state.category?'selected':''}>${c}</option>`).join('');
+}
+function renderItemSelect(calc){
+  const sel = document.getElementById('itemSelect');
+  sel.innerHTML = calc.map(r=>`<option value="${r.id}" ${r.id===state.selectedId?'selected':''}>${r.name}</option>`).join('');
+}
+
+function pillMarkup(abc){
+  const tone = abc==='A' ? 'brand' : abc==='B' ? 'amber' : 'red';
+  return `<span class="pill" style="background:${toneBg(tone)};color:${toneColor(tone)};">${abc}</span>`;
+}
+
+function rowMarkup(r){
+  return `
+    <td><span class="dot" data-dot="${r.id}" style="background:${statusDotColor(r.status)};box-shadow:0 0 4px ${statusDotColor(r.status)}88;"></span></td>
+    <td style="min-width:190px;">
+      <input class="item-name-input" data-field="name" data-id="${r.id}" value="${r.name}" />
+      <div><input class="item-cat-input" data-field="category" data-id="${r.id}" value="${r.category}" /></div>
+    </td>
+    <td data-abc="${r.id}">${pillMarkup(r.abc)}</td>
+    <td><input type="number" class="cell-input" style="width:62px;" data-field="annualDemand" data-id="${r.id}" value="${r.annualDemand}" /></td>
+    <td><span class="cell-prefix">$</span><input type="number" class="cell-input" style="width:48px;" data-field="orderingCost" data-id="${r.id}" value="${r.orderingCost}" /></td>
+    <td><span class="cell-prefix">$</span><input type="number" step="0.1" class="cell-input" style="width:48px;" data-field="carryingCost" data-id="${r.id}" value="${r.carryingCost}" /></td>
+    <td><span class="cell-prefix">$</span><input type="number" step="0.5" class="cell-input" style="width:48px;" data-field="unitCost" data-id="${r.id}" value="${r.unitCost}" /></td>
+    <td><input type="number" class="cell-input" style="width:40px;" data-field="leadTime" data-id="${r.id}" value="${r.leadTime}" /></td>
+    <td><input type="number" class="cell-input" style="width:40px;" data-field="demandVar" data-id="${r.id}" value="${r.demandVar}" /></td>
+    <td><input type="number" class="cell-input" style="width:62px;" data-field="currentStock" data-id="${r.id}" value="${r.currentStock}" /></td>
+    <td><input type="number" class="cell-input" style="width:62px;" data-field="orderQty" data-id="${r.id}" value="${r.orderQty}" /></td>
+    <td class="mono" style="color:var(--brand);" data-eoq="${r.id}">${fmt(r.EOQ)}</td>
+    <td class="mono" data-trigger="${r.id}">${fmt(r.triggerLevel)}</td>
+    <td class="mono" data-ss="${r.id}">${fmt(r.safetyStock)}</td>
+    <td class="mono" data-tceoq="${r.id}">${money(r.tcEOQ)}</td>
+    <td class="mono" data-tccur="${r.id}">${money(r.tcCurrent)}</td>
+    <td class="mono" data-savings="${r.id}" style="color:${r.savings>0?'var(--green)':'var(--inkDim)'};">${r.savings>0?'+'+money(r.savings):money(0)}</td>
+    <td><span class="del-icon" data-del="${r.id}">🗑</span></td>
+  `;
+}
+
+function renderTable(calc){
+  const filtered = getFiltered(calc);
+  const tbody = document.getElementById('tbody');
+  if(filtered.length===0){
+    tbody.innerHTML = `<tr><td colspan="17" style="padding:20px;text-align:center;color:var(--inkDim);">No items match the current filters.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(r=>`<tr data-row="${r.id}" class="${r.id===state.selectedId?'selected':''}">${rowMarkup(r)}</tr>`).join('');
+}
+
+function updateComputedOnly(calc){
+  // Patch computed cells + row highlight WITHOUT rebuilding <tr>/<input> elements (keeps focus)
+  calc.forEach(r=>{
+    const dot = document.querySelector(`[data-dot="${r.id}"]`);
+    if(dot){ dot.style.background = statusDotColor(r.status); dot.style.boxShadow = `0 0 4px ${statusDotColor(r.status)}88`; }
+    const abcEl = document.querySelector(`[data-abc="${r.id}"]`);
+    if(abcEl) abcEl.innerHTML = pillMarkup(r.abc);
+    const eoqEl = document.querySelector(`[data-eoq="${r.id}"]`); if(eoqEl) eoqEl.textContent = fmt(r.EOQ);
+    const trigEl = document.querySelector(`[data-trigger="${r.id}"]`); if(trigEl) trigEl.textContent = fmt(r.triggerLevel);
+    const ssEl = document.querySelector(`[data-ss="${r.id}"]`); if(ssEl) ssEl.textContent = fmt(r.safetyStock);
+    const tcEoqEl = document.querySelector(`[data-tceoq="${r.id}"]`); if(tcEoqEl) tcEoqEl.textContent = money(r.tcEOQ);
+    const tcCurEl = document.querySelector(`[data-tccur="${r.id}"]`); if(tcCurEl) tcCurEl.textContent = money(r.tcCurrent);
+    const savEl = document.querySelector(`[data-savings="${r.id}"]`);
+    if(savEl){ savEl.textContent = r.savings>0? '+'+money(r.savings) : money(0); savEl.style.color = r.savings>0?'var(--green)':'var(--inkDim)'; }
+    const rowEl = document.querySelector(`tr[data-row="${r.id}"]`);
+    if(rowEl) rowEl.classList.toggle('selected', r.id===state.selectedId);
+  });
+}
+
+/* ---------------------------------------------------------------
+   Cost curve chart (hand-drawn SVG, no external chart library)
+------------------------------------------------------------------*/
+function renderChart(calc){
+  const item = calc.find(r=>r.id===state.selectedId) || calc[0];
+  if(!item) return;
+  const D = item.annualDemand, S = item.orderingCost, H = item.carryingCost;
+  const eoq = item.EOQ;
+  const minQ = Math.max(eoq*0.15, 5);
+  const maxQ = eoq*2.6;
+  const steps = 40;
+  const pts = [];
+  for(let i=0;i<=steps;i++){
+    const Q = minQ + (maxQ-minQ)*i/steps;
+    const ordering = (D/Q)*S;
+    const carrying = (Q/2)*H;
+    pts.push({Q, ordering, carrying, total: ordering+carrying});
+  }
+  const maxCost = Math.max(...pts.map(p=>p.total)) * 1.12;
+
+  const W=900, H_=340, padL=60, padR=20, padT=16, padB=40;
+  const cw = W-padL-padR, ch = H_-padT-padB;
+  const xScale = Q => padL + (Q-minQ)/(maxQ-minQ) * cw;
+  const yScale = c => padT + ch - (c/maxCost) * ch;
+
+  const pathFor = key => 'M ' + pts.map(p=>`${xScale(p.Q).toFixed(1)},${yScale(p[key]).toFixed(1)}`).join(' L ');
+
+  // axis ticks
+  const xTicks = 6, yTicks = 5;
+  let xTickEls = '', gridEls = '';
+  for(let i=0;i<=xTicks;i++){
+    const Q = minQ + (maxQ-minQ)*i/xTicks;
+    const x = xScale(Q);
+    xTickEls += `<text x="${x}" y="${H_-padB+18}" fill="var(--inkDim)" font-size="10.5" font-family="var(--mono)" text-anchor="middle">${fmt(Q)}</text>`;
+    gridEls += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H_-padB}" stroke="var(--grid)" stroke-dasharray="3 3" />`;
+  }
+  let yTickEls = '';
+  for(let i=0;i<=yTicks;i++){
+    const c = maxCost*i/yTicks;
+    const y = yScale(c);
+    yTickEls += `<text x="${padL-8}" y="${y+3}" fill="var(--inkDim)" font-size="10.5" font-family="var(--mono)" text-anchor="end">$${fmt(c)}</text>`;
+    gridEls += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="var(--grid)" stroke-dasharray="3 3" />`;
+  }
+
+  const hoverDots = pts.map(p=>`<circle cx="${xScale(p.Q).toFixed(1)}" cy="${yScale(p.total).toFixed(1)}" r="7" fill="transparent"><title>Q=${fmt(p.Q)}  Total=${money(p.total)}  (Ordering ${money(p.ordering)} + Carrying ${money(p.carrying)})</title></circle>`).join('');
+
+  const eoqX = xScale(eoq);
+  const curQ = Math.min(Math.max(item.orderQty, minQ), maxQ);
+  const curX = xScale(curQ);
+  const eoqTotal = (D/eoq)*S + (eoq/2)*H;
+
+  const svg = `
+    <svg viewBox="0 0 ${W} ${H_}" width="100%" height="320" style="overflow:visible;">
+      ${gridEls}
+      <line x1="${padL}" y1="${H_-padB}" x2="${W-padR}" y2="${H_-padB}" stroke="var(--line)" />
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H_-padB}" stroke="var(--line)" />
+      ${xTickEls}
+      ${yTickEls}
+      <text x="${padL+cw/2}" y="${H_-4}" fill="var(--inkDim)" font-size="11" font-family="var(--body)" text-anchor="middle">Order Quantity (Q)</text>
+      <text x="14" y="${padT+ch/2}" fill="var(--inkDim)" font-size="11" font-family="var(--body)" text-anchor="middle" transform="rotate(-90 14 ${padT+ch/2})">Annual Cost ($)</text>
+
+      <path d="${pathFor('ordering')}" fill="none" stroke="var(--amber)" stroke-width="1.6" />
+      <path d="${pathFor('carrying')}" fill="none" stroke="var(--inkDim)" stroke-width="1.6" />
+      <path d="${pathFor('total')}" fill="none" stroke="var(--brand)" stroke-width="2.6" />
+
+      <line x1="${eoqX}" y1="${padT}" x2="${eoqX}" y2="${H_-padB}" stroke="var(--green)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <text x="${eoqX}" y="${padT+10}" fill="var(--green)" font-size="11" font-family="var(--mono)" text-anchor="middle">EOQ</text>
+      <circle cx="${eoqX}" cy="${yScale(eoqTotal)}" r="4.5" fill="var(--green)" />
+
+      <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${H_-padB}" stroke="var(--red)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <text x="${curX}" y="${padT+24}" fill="var(--red)" font-size="11" font-family="var(--mono)" text-anchor="middle">Current Q</text>
+
+      ${hoverDots}
+    </svg>`;
+
+  document.getElementById('chartContainer').innerHTML = svg;
+  document.getElementById('chartSub').textContent =
+    `EOQ = ${fmt(eoq)} units · min total cost ≈ ${money(eoqTotal)}/yr · current order qty ${fmt(item.orderQty)}`;
+}
+
+/* ---------------------------------------------------------------
+   Top-level render orchestration
+------------------------------------------------------------------*/
+function fullRender(){
+  document.getElementById('ropHeader').textContent = state.policy==='continuous' ? 'ROP' : 'Order-up-to';
+  document.getElementById('reviewPeriodWrap').style.display = state.policy==='periodic' ? 'flex' : 'none';
+  const calc = computeCalc();
+  renderKPI(calc);
+  renderAlerts(calc);
+  renderABC(calc);
+  renderCategorySelect();
+  renderItemSelect(calc);
+  renderTable(calc);
+  renderChart(calc);
+  renderFootnote();
+}
+
+function lightRender(){
+  document.getElementById('ropHeader').textContent = state.policy==='continuous' ? 'ROP' : 'Order-up-to';
+  const calc = computeCalc();
+  renderKPI(calc);
+  renderAlerts(calc);
+  renderABC(calc);
+  updateComputedOnly(calc);
+  renderChart(calc);
+  renderFootnote();
+}
+
+function renderFootnote(){
+  const Z = invNorm(state.serviceLevel/100);
+  document.getElementById('footnote').textContent =
+    `Z-score derived from target service level via inverse normal CDF (Z = ${fmt(Z,2)} at ${fmt(state.serviceLevel,1)}%). ` +
+    `Safety stock assumes normally distributed demand with std. dev. = daily demand × demand variability %. ` +
+    (state.policy==='periodic'
+      ? 'Periodic review uses an order-up-to level covering the review period plus lead time. '
+      : 'Continuous review triggers a reorder the moment on-hand stock crosses the reorder point. ') +
+    `Total cost figures include ordering + cycle carrying cost + safety stock carrying cost; EOQ savings compares TC at EOQ vs. TC at the current order quantity.`;
+}
+
+/* ---------------------------------------------------------------
+   Event wiring
+------------------------------------------------------------------*/
+document.getElementById('policySelect').addEventListener('change', e=>{ state.policy = e.target.value; fullRender(); });
+document.getElementById('serviceLevelRange').addEventListener('input', e=>{
+  state.serviceLevel = Number(e.target.value);
+  document.getElementById('serviceLevelValue').textContent = fmt(state.serviceLevel,1)+'%';
+  lightRender();
+});
+document.getElementById('reviewPeriodInput').addEventListener('input', e=>{ state.reviewPeriod = Number(e.target.value)||0; lightRender(); });
+document.getElementById('searchInput').addEventListener('input', e=>{ state.search = e.target.value; renderTable(computeCalc()); });
+document.getElementById('categorySelect').addEventListener('change', e=>{ state.category = e.target.value; renderTable(computeCalc()); });
+document.getElementById('onlyAlertsCheck').addEventListener('change', e=>{ state.onlyAlerts = e.target.checked; renderTable(computeCalc()); });
+document.getElementById('itemSelect').addEventListener('change', e=>{ state.selectedId = e.target.value; renderChart(computeCalc()); updateComputedOnly(computeCalc()); });
+document.getElementById('addItemBtn').addEventListener('click', ()=>{
+  items.push({ id: uid(), name:'New Item', category:'Uncategorized', annualDemand:1000, orderingCost:50, carryingCost:2, unitCost:10, currentStock:100, leadTime:7, demandVar:20, orderQty:200 });
+  fullRender();
+});
+
+document.getElementById('tbody').addEventListener('input', e=>{
+  const t = e.target;
+  const id = t.getAttribute('data-id');
+  const field = t.getAttribute('data-field');
+  if(!id || !field) return;
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  it[field] = t.type==='number' ? (t.value===''?0:Number(t.value)) : t.value;
+  lightRender();
+});
+
+document.getElementById('tbody').addEventListener('click', e=>{
+  const del = e.target.closest('[data-del]');
+  if(del){ items = items.filter(i=>i.id!==del.getAttribute('data-del')); if(state.selectedId===del.getAttribute('data-del')) state.selectedId = items[0]?.id; fullRender(); return; }
+  const row = e.target.closest('tr[data-row]');
+  if(row && !e.target.matches('input')){ state.selectedId = row.getAttribute('data-row'); document.getElementById('itemSelect').value = state.selectedId; renderChart(computeCalc()); updateComputedOnly(computeCalc()); }
+});
+
+document.getElementById('alertsList').addEventListener('click', e=>{
+  const row = e.target.closest('[data-select]');
+  if(row){ state.selectedId = row.getAttribute('data-select'); document.getElementById('itemSelect').value = state.selectedId; renderChart(computeCalc()); updateComputedOnly(computeCalc()); }
+});
+
+/* initial paint */
+fullRender();
+</script>
+</body>
+</html>
